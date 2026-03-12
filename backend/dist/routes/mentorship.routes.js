@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const mentorship_controller_1 = require("../controllers/mentorship.controller");
+const auth_middleware_1 = require("../middlewares/auth.middleware");
+const router = (0, express_1.Router)();
+router.get('/', auth_middleware_1.authenticateUser, mentorship_controller_1.getMentors);
+router.post('/request', auth_middleware_1.authenticateUser, mentorship_controller_1.requestMentorship);
+router.post('/session', auth_middleware_1.authenticateUser, mentorship_controller_1.scheduleSession);
+exports.default = router;

@@ -1,0 +1,10 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const career_controller_1 = require("../controllers/career.controller");
+const auth_middleware_1 = require("../middlewares/auth.middleware");
+const router = (0, express_1.Router)();
+router.get('/internships', auth_middleware_1.authenticateUser, career_controller_1.getInternships);
+router.get('/skills', auth_middleware_1.authenticateUser, career_controller_1.getUserSkills);
+router.post('/analyze-resume', auth_middleware_1.authenticateUser, career_controller_1.analyzeResume);
+exports.default = router;

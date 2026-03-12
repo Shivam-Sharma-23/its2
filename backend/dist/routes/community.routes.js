@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const community_controller_1 = require("../controllers/community.controller");
+const auth_middleware_1 = require("../middlewares/auth.middleware");
+const router = (0, express_1.Router)();
+router.post('/', auth_middleware_1.authenticateUser, community_controller_1.createPost);
+router.get('/', community_controller_1.getPosts);
+router.post('/:postId/comments', auth_middleware_1.authenticateUser, community_controller_1.addComment);
+router.post('/:postId/upvote', auth_middleware_1.authenticateUser, community_controller_1.upvotePost);
+exports.default = router;

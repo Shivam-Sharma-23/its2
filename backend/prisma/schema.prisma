@@ -1,0 +1,194 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  COUNSELOR
+  ADMIN
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  password_hash String
+  role          Role     @default(STUDENT)
+  university    String?
+  interests     String[]
+  created_at    DateTime @default(now())
+  verified      Boolean  @default(false)
+
+  studentSessions   Session[] @relation("StudentSessions")
+  counselorSessions Session[] @relation("CounselorSessions")
+  sentMessages      Message[] @relation("SentMessages")
+  receivedMessages  Message[] @relation("ReceivedMessages")
+  
+  // Community Relations
+  posts             Post[]
+  comments          Comment[]
+
+  // Mentorship Relations
+  mentorProfile     MentorProfile?
+  sentRequests      MentorshipRequest[] @relation("SentRequests")
+  receivedRequests  MentorshipRequest[] @relation("ReceivedRequests")
+  givenReviews      Review[]            @relation("GivenReviews")
+  receivedReviews   Review[]            @relation("ReceivedReviews")
+
+  // Career Relations
+  skills            UserSkill[]
+
+  // AI & Resource Relations
+  aiChats           AiChat[]
+  resources         Resource[]
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  student_id   String
+  counselor_id String
+  date         DateTime
+  status       String   @default("SCHEDULED") // SCHEDULED, COMPLETED, CANCELLED
+  notes        String?
+  created_at   DateTime @default(now())
+
+  student      User @relation("StudentSessions", fields: [student_id], references: [id])
+  counselor    User @relation("CounselorSessions", fields: [counselor_id], references: [id])
+}
+
+model Message {
+  id           String   @id @default(uuid())
+  sender_id    String
+  receiver_id  String
+  content      String   // Encrypted before saving
+  is_anonymous Boolean  @default(false)
+  created_at   DateTime @default(now())
+
+  sender       User @relation("SentMessages", fields: [sender_id], references: [id])
+  receiver     User @relation("ReceivedMessages", fields: [receiver_id], references: [id])
+}
+
+model Post {
+  id          String    @id @default(uuid())
+  author_id   String
+  title       String
+  content     String
+  tags        String[]
+  upvotes     Int       @default(0)
+  created_at  DateTime  @default(now())
+  
+  author      User      @relation(fields: [author_id], references: [id])
+  comments    Comment[]
+}
+
+model Comment {
+  id          String   @id @default(uuid())
+  post_id     String
+  author_id   String
+  text        String
+  created_at  DateTime @default(now())
+
+  post        Post     @relation(fields: [post_id], references: [id])
+  author      User     @relation(fields: [author_id], references: [id])
+}
+
+model MentorProfile {
+  id           String   @id @default(uuid())
+  user_id      String   @unique
+  bio          String?
+  expertise    String[]
+  industry     String?
+  availability String[] // e.g., ["Monday 4PM", "Wednesday 10AM"]
+  created_at   DateTime @default(now())
+
+  user         User     @relation(fields: [user_id], references: [id])
+}
+
+model MentorshipRequest {
+  id           String   @id @default(uuid())
+  student_id   String
+  mentor_id    String
+  status       String   @default("PENDING") // PENDING, ACCEPTED, DECLINED
+  message      String?
+  created_at   DateTime @default(now())
+
+  student      User     @relation("SentRequests", fields: [student_id], references: [id])
+  mentor       User     @relation("ReceivedRequests", fields: [mentor_id], references: [id])
+}
+
+model Review {
+  id           String   @id @default(uuid())
+  reviewer_id  String
+  reviewee_id  String
+  rating       Int      // 1-5
+  feedback     String?
+  created_at   DateTime @default(now())
+
+  reviewer     User     @relation("GivenReviews", fields: [reviewer_id], references: [id])
+  reviewee     User     @relation("ReceivedReviews", fields: [reviewee_id], references: [id])
+}
+
+model Internship {
+  id           String   @id @default(uuid())
+  title        String
+  company      String
+  location     String
+  type         String   // Remote, Hybrid, On-site
+  description  String
+  requirements String[]
+  link         String
+  created_at   DateTime @default(now())
+}
+
+model Skill {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  category     String   // Technical, Soft, Language
+  created_at   DateTime @default(now())
+  
+  users        UserSkill[]
+}
+
+model UserSkill {
+  id           String   @id @default(uuid())
+  user_id      String
+  skill_id     String
+  proficiency  String   // Beginner, Intermediate, Advanced
+  endorsed     Int      @default(0)
+  
+  user         User     @relation(fields: [user_id], references: [id])
+  skill        Skill    @relation(fields: [skill_id], references: [id])
+
+  @@unique([user_id, skill_id])
+}
+
+model AiChat {
+  id              String   @id @default(uuid())
+  user_id         String
+  session_title   String?
+  transcript      Json     // Array of message history objects
+  subject_context String?
+  created_at      DateTime @default(now())
+
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model Resource {
+  id           String   @id @default(uuid())
+  uploader_id  String?
+  title        String
+  file_url     String
+  file_type    String
+  subject      String?
+  downloads    Int      @default(0)
+  created_at   DateTime @default(now())
+
+  uploader     User?    @relation(fields: [uploader_id], references: [id], onDelete: SetNull)
+}
